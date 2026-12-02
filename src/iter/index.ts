@@ -13,11 +13,22 @@ export function iter<M extends QueryMethodTypes>(
   iterResult: IterResult<M>,
   options: ParsedOptions
 ) {
+  const next = createRuleIterator(options)
+
+  for (;;) {
+    const date = next()
+    if (!date || !iterResult.accept(date)) {
+      return emitResult(iterResult)
+    }
+  }
+}
+
+export function createRuleIterator(options: ParsedOptions): () => Date | null {
   const { dtstart, freq, interval, until, bysetpos } = options
 
   let count = options.count
   if (count === 0 || interval === 0) {
-    return emitResult(iterResult)
+    return () => null
   }
 
   const counterDate = DateTime.fromDate(dtstart)
@@ -26,91 +37,129 @@ export function iter<M extends QueryMethodTypes>(
   ii.rebuild(counterDate.year, counterDate.month)
 
   let timeset = makeTimeset(ii, counterDate, options)
+  const usePoslist = notEmpty(bysetpos)
 
-  for (;;) {
-    const [dayset, start, end] = ii.getdayset(freq)(
-      counterDate.year,
-      counterDate.month,
-      counterDate.day
-    )
+  let done = false
+  let inCycle = false
+  let filtered = false
+  let dayset: (number | null)[] = []
+  let end = 0
+  let j = 0
+  let k = 0
+  let currentDayDate: Date | null = null
+  let poslist: Date[] = []
+  let posIndex = 0
 
-    const filtered = removeFilteredDays(dayset, start, end, ii, options)
+  return function (): Date | null {
+    if (done) {
+      return null
+    }
 
-    if (notEmpty(bysetpos)) {
-      const poslist = buildPoslist(bysetpos, timeset, start, end, ii, dayset)
+    for (;;) {
+      if (!inCycle) {
+        const nextDayset = ii.getdayset(freq)(
+          counterDate.year,
+          counterDate.month,
+          counterDate.day
+        )
+        dayset = nextDayset[0]
+        const start = nextDayset[1]
+        end = nextDayset[2]
 
-      for (let j = 0; j < poslist.length; j++) {
-        const res = poslist[j]
-        if (until && res > until) {
-          return emitResult(iterResult)
+        filtered = removeFilteredDays(dayset, start, end, ii, options)
+
+        if (usePoslist) {
+          poslist = buildPoslist(bysetpos, timeset, start, end, ii, dayset)
+          posIndex = 0
+        } else {
+          j = start
+          currentDayDate = null
         }
-
-        if (res >= dtstart) {
-          const rezonedDate = rezoneIfNeeded(res, options)
-          if (!iterResult.accept(rezonedDate)) {
-            return emitResult(iterResult)
-          }
-
-          if (count) {
-            --count
-            if (!count) {
-              return emitResult(iterResult)
-            }
-          }
-        }
+        inCycle = true
       }
-    } else {
-      for (let j = start; j < end; j++) {
-        const currentDay = dayset[j]
-        if (!isPresent(currentDay)) {
-          continue
-        }
 
-        const date = fromOrdinal(ii.yearordinal + currentDay)
-        for (let k = 0; k < timeset.length; k++) {
-          const time = timeset[k]
-          const res = combine(date, time)
+      if (usePoslist) {
+        while (posIndex < poslist.length) {
+          const res = poslist[posIndex++]
           if (until && res > until) {
-            return emitResult(iterResult)
+            done = true
+            return null
           }
 
           if (res >= dtstart) {
             const rezonedDate = rezoneIfNeeded(res, options)
-            if (!iterResult.accept(rezonedDate)) {
-              return emitResult(iterResult)
-            }
-
             if (count) {
               --count
               if (!count) {
-                return emitResult(iterResult)
+                done = true
               }
             }
+            return rezonedDate
           }
         }
+      } else {
+        while (j < end) {
+          if (currentDayDate === null) {
+            const currentDay = dayset[j]
+            if (!isPresent(currentDay)) {
+              j++
+              continue
+            }
+            currentDayDate = fromOrdinal(ii.yearordinal + currentDay)
+            k = 0
+          }
+
+          while (k < timeset.length) {
+            const time = timeset[k++]
+            const res = combine(currentDayDate, time)
+            if (until && res > until) {
+              done = true
+              return null
+            }
+
+            if (res >= dtstart) {
+              const rezonedDate = rezoneIfNeeded(res, options)
+              if (count) {
+                --count
+                if (!count) {
+                  done = true
+                }
+              }
+              return rezonedDate
+            }
+          }
+
+          currentDayDate = null
+          j++
+        }
       }
-    }
-    if (options.interval === 0) {
-      return emitResult(iterResult)
-    }
 
-    // Handle frequency and interval
-    counterDate.add(options, filtered)
+      inCycle = false
 
-    if (counterDate.year > MAXYEAR) {
-      return emitResult(iterResult)
+      if (options.interval === 0) {
+        done = true
+        return null
+      }
+
+      // Handle frequency and interval
+      counterDate.add(options, filtered)
+
+      if (counterDate.year > MAXYEAR) {
+        done = true
+        return null
+      }
+
+      if (!freqIsDailyOrGreater(freq)) {
+        timeset = ii.gettimeset(freq)(
+          counterDate.hour,
+          counterDate.minute,
+          counterDate.second,
+          0
+        )
+      }
+
+      ii.rebuild(counterDate.year, counterDate.month)
     }
-
-    if (!freqIsDailyOrGreater(freq)) {
-      timeset = ii.gettimeset(freq)(
-        counterDate.hour,
-        counterDate.minute,
-        counterDate.second,
-        0
-      )
-    }
-
-    ii.rebuild(counterDate.year, counterDate.month)
   }
 }
 

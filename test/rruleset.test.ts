@@ -880,4 +880,166 @@ describe('RRuleSet', function () {
       expect(set.exdates()).toEqual([dt])
     })
   })
+
+  describe('multiple rules and lazy iteration', () => {
+    it('interleaves multiple infinite rrules in chronological order with all(iterator) (#325)', () => {
+      const r1 =
+        'DTSTART:20190228T141000\nRRULE:FREQ=DAILY;BYDAY=TH;BYHOUR=12,13,14'
+      const r2 =
+        'DTSTART:20190227T105000\nRRULE:FREQ=DAILY;BYDAY=SA;BYHOUR=20,22,23'
+
+      const set1 = new RRuleSet()
+      set1.rrule(rrulestr(r1))
+      set1.rrule(rrulestr(r2))
+
+      const callbackCalls: Array<{ date: Date; index: number }> = []
+      const dates1 = set1.all(function (date, i) {
+        callbackCalls.push({ date, index: i })
+        if (i === 10) {
+          return false
+        }
+        return true
+      })
+
+      const expected = [
+        datetime(2019, 2, 28, 14, 10),
+        datetime(2019, 3, 2, 20, 50),
+        datetime(2019, 3, 2, 22, 50),
+        datetime(2019, 3, 2, 23, 50),
+        datetime(2019, 3, 7, 12, 10),
+        datetime(2019, 3, 7, 13, 10),
+        datetime(2019, 3, 7, 14, 10),
+        datetime(2019, 3, 9, 20, 50),
+        datetime(2019, 3, 9, 22, 50),
+        datetime(2019, 3, 9, 23, 50),
+      ]
+
+      expect(dates1).toEqual(expected)
+      expect(callbackCalls).toHaveLength(11)
+      expect(callbackCalls.map((c) => c.index)).toEqual([
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+      ])
+      expect(callbackCalls[10].date).toEqual(datetime(2019, 3, 14, 12, 10))
+
+      const set2 = new RRuleSet()
+      set2.rrule(rrulestr(r2))
+      set2.rrule(rrulestr(r1))
+
+      const dates2 = set2.all((_, i) => i < 10)
+      expect(dates2).toEqual(expected)
+    })
+
+    it('merges and deduplicates multiple infinite rrules and rdates in order', () => {
+      const set = new RRuleSet()
+
+      set.rrule(
+        new RRule({
+          freq: RRule.DAILY,
+          byhour: [9],
+          dtstart: datetime(2020, 1, 1, 9, 0),
+        })
+      )
+      set.rrule(
+        new RRule({
+          freq: RRule.DAILY,
+          interval: 2,
+          byhour: [9, 15],
+          dtstart: datetime(2020, 1, 1, 9, 0),
+        })
+      )
+
+      set.rdate(datetime(2020, 12, 31, 12, 0))
+      set.rdate(datetime(2020, 1, 2, 9, 0))
+      set.rdate(datetime(2020, 1, 2, 12, 0))
+
+      const dates = set.all((_, i) => i < 6)
+
+      expect(dates).toEqual([
+        datetime(2020, 1, 1, 9, 0),
+        datetime(2020, 1, 1, 15, 0),
+        datetime(2020, 1, 2, 9, 0),
+        datetime(2020, 1, 2, 12, 0),
+        datetime(2020, 1, 3, 9, 0),
+        datetime(2020, 1, 3, 15, 0),
+      ])
+    })
+
+    it('lazily applies infinite exrules and exdates across multiple infinite rrules', () => {
+      const set = new RRuleSet()
+
+      set.rrule(
+        new RRule({
+          freq: RRule.DAILY,
+          byhour: [9],
+          dtstart: datetime(2020, 1, 1, 9, 0),
+        })
+      )
+      set.rrule(
+        new RRule({
+          freq: RRule.DAILY,
+          byhour: [18],
+          dtstart: datetime(2020, 1, 1, 18, 0),
+        })
+      )
+      set.exrule(
+        new RRule({
+          freq: RRule.DAILY,
+          interval: 2,
+          byhour: [9],
+          dtstart: datetime(2020, 1, 1, 9, 0),
+        })
+      )
+      set.exdate(datetime(2020, 1, 2, 18, 0))
+
+      expect(set.all((_, i) => i < 5)).toEqual([
+        datetime(2020, 1, 1, 18, 0),
+        datetime(2020, 1, 2, 9, 0),
+        datetime(2020, 1, 3, 18, 0),
+        datetime(2020, 1, 4, 9, 0),
+        datetime(2020, 1, 4, 18, 0),
+      ])
+
+      expect(set.after(datetime(2020, 1, 2, 9, 0), false)).toEqual(
+        datetime(2020, 1, 3, 18, 0)
+      )
+      expect(set.before(datetime(2020, 1, 3, 18, 0), false)).toEqual(
+        datetime(2020, 1, 2, 9, 0)
+      )
+    })
+
+    it('interleaves multiple rrules and rdates with between() callback early stop', () => {
+      const set = new RRuleSet()
+
+      set.rrule(
+        new RRule({
+          freq: RRule.DAILY,
+          byhour: [10],
+          dtstart: datetime(2020, 1, 1, 10, 0),
+        })
+      )
+      set.rrule(
+        new RRule({
+          freq: RRule.DAILY,
+          byhour: [8],
+          dtstart: datetime(2020, 1, 1, 8, 0),
+        })
+      )
+      set.rdate(datetime(2020, 6, 1, 12, 0))
+      set.rdate(datetime(2020, 1, 2, 9, 0))
+
+      const dates = set.between(
+        datetime(2020, 1, 2, 0, 0),
+        datetime(2020, 12, 31, 0, 0),
+        true,
+        (_, i) => i < 4
+      )
+
+      expect(dates).toEqual([
+        datetime(2020, 1, 2, 8, 0),
+        datetime(2020, 1, 2, 9, 0),
+        datetime(2020, 1, 2, 10, 0),
+        datetime(2020, 1, 3, 8, 0),
+      ])
+    })
+  })
 })

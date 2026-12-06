@@ -139,7 +139,11 @@ export class DateTime extends Time {
     this.fixDay()
   }
 
-  public addHours(hours: number, filtered: boolean, byhour: number[]) {
+  public addHours(
+    hours: number,
+    filtered: boolean,
+    byhour: number[] | null
+  ) {
     if (filtered) {
       // Jump to one iteration before next day
       this.hour += Math.floor((23 - this.hour) / hours) * hours
@@ -160,8 +164,8 @@ export class DateTime extends Time {
   public addMinutes(
     minutes: number,
     filtered: boolean,
-    byhour: number[],
-    byminute: number[]
+    byhour: number[] | null,
+    byminute: number[] | null
   ) {
     if (filtered) {
       // Jump to one iteration before next day
@@ -189,9 +193,9 @@ export class DateTime extends Time {
   public addSeconds(
     seconds: number,
     filtered: boolean,
-    byhour: number[],
-    byminute: number[],
-    bysecond: number[]
+    byhour: number[] | null,
+    byminute: number[] | null,
+    bysecond: number[] | null
   ) {
     if (filtered) {
       // Jump to one iteration before next day

@@ -59,16 +59,16 @@ export interface Options {
 export interface ParsedOptions extends Options {
   dtstart: Date
   wkst: number
-  bysetpos: number[]
-  bymonth: number[]
+  bysetpos: number[] | null
+  bymonth: number[] | null
   bymonthday: number[]
   bynmonthday: number[]
-  byyearday: number[]
-  byweekno: number[]
-  byweekday: number[]
-  byhour: number[]
-  byminute: number[]
-  bysecond: number[]
+  byyearday: number[] | null
+  byweekno: number[] | null
+  byweekday: number[] | null
+  byhour: number[] | null
+  byminute: number[] | null
+  bysecond: number[] | null
 }
 
 export type ByWeekday = WeekdayStr | number | Weekday

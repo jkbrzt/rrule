@@ -130,7 +130,7 @@ export default class Iterinfo {
 
   htimeset(hour: number, _: number, second: number, millisecond: number) {
     let set: Time[] = []
-    this.options.byminute.forEach((minute) => {
+    this.options.byminute?.forEach((minute) => {
       set = set.concat(this.mtimeset(hour, minute, second, millisecond))
     })
     sort(set)
@@ -138,7 +138,7 @@ export default class Iterinfo {
   }
 
   mtimeset(hour: number, minute: number, _: number, millisecond: number) {
-    const set = this.options.bysecond.map(
+    const set = (this.options.bysecond ?? []).map(
       (second) => new Time(hour, minute, second, millisecond)
     )
 

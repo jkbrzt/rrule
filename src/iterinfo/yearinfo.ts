@@ -1,6 +1,6 @@
 import { ParsedOptions } from '../types'
 import { datetime, getWeekday, isLeapYear, toOrdinal } from '../dateutil'
-import { empty, repeat, pymod, includes } from '../helpers'
+import { notEmpty, repeat, pymod, includes } from '../helpers'
 import {
   M365MASK,
   MDAY365MASK,
@@ -43,7 +43,7 @@ export function rebuildYear(year: number, options: ParsedOptions) {
     wnomask: null,
   }
 
-  if (empty(options.byweekno)) {
+  if (!notEmpty(options.byweekno)) {
     return result
   }
 

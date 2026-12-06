@@ -1,6 +1,6 @@
 import { ParsedOptions } from '../types'
 import { RRule } from '../rrule'
-import { empty, repeat, pymod } from '../helpers'
+import { empty, notEmpty, repeat, pymod } from '../helpers'
 
 export interface MonthInfo {
   lastyear: number
@@ -24,13 +24,13 @@ export function rebuildMonth(
 
   let ranges: number[][] = []
   if (options.freq === RRule.YEARLY) {
-    if (empty(options.bymonth)) {
-      ranges = [[0, yearlen]]
-    } else {
+    if (notEmpty(options.bymonth)) {
       for (let j = 0; j < options.bymonth.length; j++) {
         month = options.bymonth[j]
         ranges.push(mrange.slice(month - 1, month + 1))
       }
+    } else {
+      ranges = [[0, yearlen]]
     }
   } else if (options.freq === RRule.MONTHLY) {
     ranges = [mrange.slice(month - 1, month + 1)]

@@ -69,6 +69,19 @@ describe('parseString', () => {
     })
   })
 
+  it('keeps unset recurrence parts null in parsed options', () => {
+    const rule = RRule.fromString(
+      'DTSTART:19760101T000000\n' +
+        'RRULE:FREQ=DAILY;INTERVAL=1;BYHOUR=0;BYMINUTE=0;BYSECOND=0'
+    )
+
+    expect(rule.options.bysetpos).toBeNull()
+    expect(rule.options.bymonth).toBeNull()
+    expect(rule.options.byyearday).toBeNull()
+    expect(rule.options.byweekno).toBeNull()
+    expect(rule.options.byweekday).toBeNull()
+  })
+
   it('parses legacy dtstart in rrule', () => {
     const expectations: [string, Partial<Options>][] = [
       [

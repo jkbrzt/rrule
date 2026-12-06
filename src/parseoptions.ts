@@ -206,11 +206,15 @@ export function buildTimeset(opts: ParsedOptions) {
   if (!freqIsDailyOrGreater(opts.freq)) {
     return []
   }
+  if (!opts.byhour || !opts.byminute || !opts.bysecond) {
+    return []
+  }
+  const { byhour, byminute, bysecond } = opts
 
   const timeset: Time[] = []
-  opts.byhour.forEach((hour) => {
-    opts.byminute.forEach((minute) => {
-      opts.bysecond.forEach((second) => {
+  byhour.forEach((hour) => {
+    byminute.forEach((minute) => {
+      bysecond.forEach((second) => {
         timeset.push(new Time(hour, minute, second, millisecondModulo))
       })
     })

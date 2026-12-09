@@ -205,10 +205,28 @@ export const untilStringToDate = function (until: string) {
 }
 
 const dateTZtoISO8601 = function (date: Date, timeZone: string) {
-  // date format for sv-SE is almost ISO8601
-  const dateStr = date.toLocaleString('sv-SE', { timeZone })
-  // '2023-02-07 10:41:36'
-  return dateStr.replace(' ', 'T') + 'Z'
+  // Read the wall-clock fields with formatToParts instead of parsing a
+  // locale-formatted string: runtimes without the requested locale's data
+  // (small-icu builds, Hermes, ...) fall back to another locale's layout,
+  // which `new Date()` cannot parse and which yields Invalid Date.
+  const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {}
+  for (const { type, value } of new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(date)) {
+    parts[type] = value
+  }
+  // Some engines report midnight as hour 24 despite hourCycle 'h23'
+  const hour = parts.hour === '24' ? '00' : parts.hour
+  const year = parts.year.padStart(4, '0')
+  // '2023-02-07T10:41:36Z'
+  return `${year}-${parts.month}-${parts.day}T${hour}:${parts.minute}:${parts.second}Z`
 }
 
 export const dateInTimeZone = function (date: Date, timeZone: string) {

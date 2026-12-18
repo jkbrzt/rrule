@@ -28,6 +28,20 @@ describe('rrulestr', function () {
     ).toBeInstanceOf(RRule)
   })
 
+  it('parses DTSTART;VALUE=DATE as written by Google Calendar', () => {
+    const rule = rrulestr(
+      'DTSTART;VALUE=DATE:20180102\n' +
+        'RRULE:FREQ=WEEKLY;UNTIL=20190317;BYDAY=WE\n' +
+        'EXDATE;VALUE=DATE:20180207'
+    )
+    expect(rule.all().slice(0, 3)).toEqual([
+      datetime(2018, 1, 3),
+      datetime(2018, 1, 10),
+      datetime(2018, 1, 17),
+    ])
+    expect(rule.all()).not.toContainEqual(datetime(2018, 2, 7))
+  })
+
   it('parses an rrule without frequency', () => {
     const rRuleString = 'DTSTART:19970902T090000Z'
     const parsedRRuleSet = rrulestr(rRuleString, { forceset: true }) as RRuleSet

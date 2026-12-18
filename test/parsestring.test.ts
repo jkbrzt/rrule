@@ -24,6 +24,12 @@ describe('parseString', () => {
         },
       ],
       [
+        'DTSTART;VALUE=DATE:20180102',
+        {
+          dtstart: datetime(2018, 1, 2, 0, 0, 0),
+        },
+      ],
+      [
         'RRULE:DTSTART;TZID=America/New_York:19970902T090000',
         {
           dtstart: datetime(1997, 9, 2, 9, 0, 0),

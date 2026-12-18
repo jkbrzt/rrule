@@ -14,15 +14,16 @@ export function parseString(rfcString: string): Partial<Options> {
 export function parseDtstart(line: string) {
   const options: Partial<Options> = {}
 
-  const dtstartWithZone = /DTSTART(?:;TZID=([^:=]+?))?(?::|=)([^;\s]+)/i.exec(
-    line
-  )
+  const dtstartWithZone =
+    /DTSTART((?:;[^:;=\s]+=[^:;\s]+)*)(?::|=)([^;\s]+)/i.exec(line)
 
   if (!dtstartWithZone) {
     return options
   }
 
-  const [, tzid, dtstart] = dtstartWithZone
+  const [, parms, dtstart] = dtstartWithZone
+  // Parameters can come in any order, e.g. DTSTART;VALUE=DATE:20180102 from Google Calendar
+  const tzid = /;TZID=([^;]+)/i.exec(parms)?.[1]
 
   if (tzid) {
     options.tzid = tzid

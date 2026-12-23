@@ -37,6 +37,7 @@ export function parseInput(s: string, options: Partial<RRuleStrOptions>) {
   const { dtstart } = parsedDtstart
   let { tzid } = parsedDtstart
 
+  let ruleStart: Partial<Options> = {}
   const lines = splitIntoLines(s, options.unfold)
 
   lines.forEach((line) => {
@@ -49,7 +50,7 @@ export function parseInput(s: string, options: Partial<RRuleStrOptions>) {
           throw new Error(`unsupported RRULE parm: ${parms.join(',')}`)
         }
 
-        rrulevals.push(parseString(line))
+        rrulevals.push({ ...ruleStart, ...parseString(line) })
         break
 
       case 'RDATE':
@@ -73,6 +74,8 @@ export function parseInput(s: string, options: Partial<RRuleStrOptions>) {
         break
 
       case 'DTSTART':
+        // RRuleSet serializes a separate DTSTART before each rule.
+        if (rrulevals.length) ruleStart = parseDtstart(line)
         break
 
       default:
@@ -114,7 +117,10 @@ function buildRule(s: string, options: Partial<RRuleStrOptions>) {
     rset.tzid(tzid || undefined)
 
     rrulevals.forEach((val) => {
-      rset.rrule(new RRule(groomRruleOptions(val, dtstart, tzid), noCache))
+      const ruleOptions = val.dtstart
+        ? val
+        : groomRruleOptions(val, dtstart, tzid)
+      rset.rrule(new RRule(ruleOptions, noCache))
     })
 
     rdatevals.forEach((date) => {

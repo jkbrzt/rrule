@@ -22,6 +22,24 @@ describe('rrulestr', function () {
     TEST_CTX.ALSO_TESTSUBSECOND_PRECISION = false
   })
 
+  it('keeps distinct start dates for otherwise identical Seoul rules', () => {
+    const input = [
+      'DTSTART;TZID=Asia/Seoul:20230628T143000',
+      'RRULE:FREQ=WEEKLY;COUNT=1',
+      'DTSTART;TZID=Asia/Seoul:20230712T143000',
+      'RRULE:FREQ=WEEKLY;COUNT=1',
+    ].join('\n')
+    const set = rrulestr(input, { forceset: true }) as RRuleSet
+    expect(set.toString()).toBe(input)
+  })
+
+  it('shares a single start date across rules', () => {
+    const set = rrulestr(
+      'DTSTART:20230628T143000Z\nRRULE:FREQ=WEEKLY;COUNT=1\nRRULE:FREQ=DAILY;COUNT=1'
+    )
+    expect(set.all()).toEqual([datetime(2023, 6, 28, 14, 30)])
+  })
+
   it('parses an rrule', () => {
     expect(
       rrulestr('DTSTART:19970902T090000Z\n' + 'RRULE:FREQ=YEARLY;COUNT=3\n')

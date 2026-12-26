@@ -185,6 +185,7 @@ export class RRuleSet extends RRule {
    */
   clone(): RRuleSet {
     const rrs = new RRuleSet(!!this._cache)
+    rrs.tzid(this._tzid)
 
     this._rrule.forEach((rule) => rrs.rrule(rule.clone()))
     this._exrule.forEach((rule) => rrs.exrule(rule.clone()))

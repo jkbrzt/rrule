@@ -413,6 +413,34 @@ describe('RRuleSet', function () {
     [datetime(1960, 1, 1, 9, 0), datetime(1961, 1, 1, 9, 0)]
   )
 
+  describe('clone', () => {
+    it('preserves the time zone and occurrence of a standalone RDATE', () => {
+      const input = 'RDATE;TZID=America/New_York:20260210T223000'
+      const set = rrulestr(input) as RRuleSet
+      const clone = set.clone()
+
+      expect(clone.all()).toEqual(set.all())
+      expect(clone.toString()).toBe(input)
+      expect(clone.tzid()).toBe('America/New_York')
+    })
+
+    it('keeps an explicit set time zone even when a rule has its own', () => {
+      const set = new RRuleSet()
+      set.tzid('UTC')
+      set.rrule(
+        new RRule({
+          freq: RRule.DAILY,
+          count: 1,
+          dtstart: datetime(2026, 2, 10),
+          tzid: 'America/New_York',
+        })
+      )
+      set.exdate(datetime(2026, 2, 11))
+
+      expect(set.clone().toString()).toBe(set.toString())
+    })
+  })
+
   describe('valueOf', () => {
     it('generates rrule strings correctly', () => {
       const set = new RRuleSet()

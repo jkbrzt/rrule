@@ -9,9 +9,18 @@ export const datetime = function (
   d: number,
   h = 0,
   i = 0,
-  s = 0
+  s = 0,
+  ms = 0
 ) {
-  return new Date(Date.UTC(y, m - 1, d, h, i, s))
+  // Date.UTC treats years 0–99 as 1900–1999. Set the full date together
+  // so leap days and overflows are resolved in the intended year.
+  if (y >= 0 && y < 100) {
+    const date = new Date(0)
+    date.setUTCFullYear(y, m - 1, d)
+    date.setUTCHours(h, i, s, ms)
+    return date
+  }
+  return new Date(Date.UTC(y, m - 1, d, h, i, s, ms))
 }
 
 /**
@@ -137,16 +146,14 @@ export const monthRange = function (year: number, month: number) {
  */
 export const combine = function (date: Date, time: Date | Time) {
   time = time || date
-  return new Date(
-    Date.UTC(
-      date.getUTCFullYear(),
-      date.getUTCMonth(),
-      date.getUTCDate(),
-      time.getHours(),
-      time.getMinutes(),
-      time.getSeconds(),
-      time.getMilliseconds()
-    )
+  return datetime(
+    date.getUTCFullYear(),
+    date.getUTCMonth() + 1,
+    date.getUTCDate(),
+    time.getHours(),
+    time.getMinutes(),
+    time.getSeconds(),
+    time.getMilliseconds()
   )
 }
 
@@ -192,15 +199,13 @@ export const untilStringToDate = function (until: string) {
 
   if (!bits) throw new Error(`Invalid UNTIL value: ${until}`)
 
-  return new Date(
-    Date.UTC(
-      parseInt(bits[1], 10),
-      parseInt(bits[2], 10) - 1,
-      parseInt(bits[3], 10),
-      parseInt(bits[5], 10) || 0,
-      parseInt(bits[6], 10) || 0,
-      parseInt(bits[7], 10) || 0
-    )
+  return datetime(
+    parseInt(bits[1], 10),
+    parseInt(bits[2], 10),
+    parseInt(bits[3], 10),
+    parseInt(bits[5], 10) || 0,
+    parseInt(bits[6], 10) || 0,
+    parseInt(bits[7], 10) || 0
   )
 }
 

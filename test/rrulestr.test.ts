@@ -37,6 +37,39 @@ describe('rrulestr', function () {
     expect(parsedRRule.toString()).toBe(rRuleString)
   })
 
+  it('round-trips DTSTART and UNTIL years below 100', () => {
+    const dtstart = new Date('0002-01-01T00:00:00Z')
+    const until = new Date('0099-12-31T23:59:59Z')
+    const text = new RRule({ freq: RRule.YEARLY, dtstart, until }).toString()
+    expect(text).toBe(
+      'DTSTART:00020101T000000Z\nRRULE:FREQ=YEARLY;UNTIL=00991231T235959Z'
+    )
+
+    const parsed = rrulestr(text)
+    expect(parsed.options.dtstart).toEqual(dtstart)
+    expect(parsed.options.until).toEqual(until)
+  })
+
+  it('iterates across the end of year 99', () => {
+    const parsed = rrulestr(
+      'DTSTART:00991231T120000Z\nRRULE:FREQ=DAILY;UNTIL=01000101T120000Z'
+    )
+    expect(parsed.all()).toEqual([
+      new Date('0099-12-31T12:00:00Z'),
+      new Date('0100-01-01T12:00:00Z'),
+    ])
+  })
+
+  it('uses the weekday of year 10 when advancing a week', () => {
+    const parsed = rrulestr(
+      'DTSTART:00100101T000000Z\nRRULE:FREQ=WEEKLY;BYDAY=SU;COUNT=2'
+    )
+    expect(parsed.all()).toEqual([
+      new Date('0010-01-03T00:00:00Z'),
+      new Date('0010-01-10T00:00:00Z'),
+    ])
+  })
+
   it('parses an rruleset when forceset=true', () => {
     expect(
       rrulestr('DTSTART:19970902T090000Z\n' + 'RRULE:FREQ=YEARLY;COUNT=3\n', {

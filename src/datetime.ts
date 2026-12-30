@@ -1,6 +1,6 @@
 import { ParsedOptions, Frequency } from './types'
 import { pymod, divmod, empty, includes } from './helpers'
-import { getWeekday, MAXYEAR, monthRange } from './dateutil'
+import { datetime, getWeekday, MAXYEAR, monthRange } from './dateutil'
 
 export class Time {
   public hour: number
@@ -81,16 +81,14 @@ export class DateTime extends Time {
   }
 
   getTime() {
-    return new Date(
-      Date.UTC(
-        this.year,
-        this.month - 1,
-        this.day,
-        this.hour,
-        this.minute,
-        this.second,
-        this.millisecond
-      )
+    return datetime(
+      this.year,
+      this.month,
+      this.day,
+      this.hour,
+      this.minute,
+      this.second,
+      this.millisecond
     ).getTime()
   }
 

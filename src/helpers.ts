@@ -64,16 +64,16 @@ export function padStart(
 ) {
   const str = String(item)
   targetLength = targetLength >> 0
-  if (str.length > targetLength) {
-    return String(str)
+  if (str.length >= targetLength || !padString) {
+    return str
   }
 
   targetLength = targetLength - str.length
   if (targetLength > padString.length) {
-    padString += repeat(padString, targetLength / padString.length)
+    padString = repeat(padString, targetLength / padString.length).join('')
   }
 
-  return padString.slice(0, targetLength) + String(str)
+  return padString.slice(0, targetLength) + str
 }
 
 /**

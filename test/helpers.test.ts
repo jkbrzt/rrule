@@ -7,6 +7,7 @@ import {
   clone,
   range,
   repeat,
+  padStart,
   isPresent,
   isArray,
   isNumber,
@@ -138,5 +139,11 @@ describe('repeat', () => {
 
   it('repeats an array', () => {
     expect(repeat(['foo'], 3)).toEqual([['foo'], ['foo'], ['foo']])
+  })
+})
+
+describe('padStart', () => {
+  it('leaves the input unchanged when the pad string is empty', () => {
+    expect(padStart(2, 4, '')).toBe('2')
   })
 })

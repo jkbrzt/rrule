@@ -49,6 +49,17 @@ describe('NLP', () => {
     })
   })
 
+  it('trims the until date before parsing it', function () {
+    const parse = jest.spyOn(Date, 'parse')
+
+    try {
+      RRule.fromText('Every 1 days until 2023-05-10T04:00:00.000Z')
+      expect(parse).toHaveBeenCalledWith('2023-05-10T04:00:00.000Z')
+    } finally {
+      parse.mockRestore()
+    }
+  })
+
   it('toText()', function () {
     toTexts.forEach(function (item) {
       const text = item[0]

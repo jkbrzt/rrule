@@ -426,9 +426,10 @@ export default function parseText(text: string, language: Language = ENGLISH) {
 
   function F() {
     if (ttr.symbol === 'until') {
-      const date = Date.parse(ttr.text)
+      const untilText = ttr.text.trim()
+      const date = Date.parse(untilText)
 
-      if (!date) throw new Error('Cannot parse until date:' + ttr.text)
+      if (!date) throw new Error('Cannot parse until date:' + untilText)
       options.until = new Date(date)
     } else if (ttr.accept('for')) {
       options.count = parseInt(ttr.value[0], 10)

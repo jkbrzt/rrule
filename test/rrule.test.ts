@@ -849,6 +849,30 @@ describe('RRule', function () {
     ]
   )
 
+  it('keeps every Monday and the last Wednesday in a mixed BYDAY list', () => {
+    const rule = new RRule({
+      freq: RRule.MONTHLY,
+      dtstart: datetime(2027, 1, 4, 9, 37),
+      until: datetime(2027, 1, 31, 23, 59),
+      byweekday: [RRule.MO, RRule.WE.nth(-1)],
+    })
+    expect(rule.all()).toEqual(
+      [4, 11, 18, 25, 27].map((day) => datetime(2027, 1, day, 9, 37))
+    )
+  })
+
+  it('counts overlapping Fridays in a mixed BYDAY list only once', () => {
+    const rule = new RRule({
+      freq: RRule.MONTHLY,
+      dtstart: datetime(2027, 1, 1, 9, 37),
+      count: 5,
+      byweekday: [RRule.FR, RRule.FR.nth(1)],
+    })
+    expect(rule.all()).toEqual(
+      [1, 8, 15, 22, 29].map((day) => datetime(2027, 1, day, 9, 37))
+    )
+  })
+
   testRecurring(
     'testMonthlyByNWeekDay',
     new RRule({

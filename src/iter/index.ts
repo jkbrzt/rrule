@@ -129,11 +129,16 @@ function isFiltered(
     byyearday,
   } = options
 
+  // Plain and numbered weekdays are alternatives in the same BYDAY list.
+  const hasWeekdays = notEmpty(byweekday)
+  const hasNthWeekdays = notEmpty(ii.nwdaymask)
+
   return (
     (notEmpty(bymonth) && !includes(bymonth, ii.mmask[currentDay])) ||
     (notEmpty(byweekno) && !ii.wnomask[currentDay]) ||
-    (notEmpty(byweekday) && !includes(byweekday, ii.wdaymask[currentDay])) ||
-    (notEmpty(ii.nwdaymask) && !ii.nwdaymask[currentDay]) ||
+    ((hasWeekdays || hasNthWeekdays) &&
+      !(hasWeekdays && includes(byweekday, ii.wdaymask[currentDay])) &&
+      !(hasNthWeekdays && ii.nwdaymask[currentDay])) ||
     (byeaster !== null && !includes(ii.eastermask, currentDay)) ||
     ((notEmpty(bymonthday) || notEmpty(bynmonthday)) &&
       !includes(bymonthday, ii.mdaymask[currentDay]) &&
